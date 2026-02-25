@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5면기 황삭 투입 계획</title>
+    <!-- ExcelJS and FileSaver for Stable Styled Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background: #f0f2f5;
+            color: #222;
+            min-height: 100vh;
+        }
+
+        /* ── Header ─────────────────────────────────────── */
+        .header {
+            background: #fff;
+            border-bottom: 2px solid #e0e0e0;
+            padding: 16px 32px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+        }
+
+        .header h1 {
+            font-size: 21px;
+            font-weight: 800;
+            color: #1a2b6e;
+            letter-spacing: -.5px;
+            margin-bottom: 12px;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 6px 14px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .legend-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .week-picker-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: #1a2b6e;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+
+        .week-picker-btn:hover {
+            background: #2d3fa0;
+        }
+
+        /* ── Container ──────────────────────────────────── */
+        .container {
+            max-width: 1600px;
+            margin: 20px auto;
+            padding: 0 16px 40px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        /* ── Table ──────────────────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead {
+            background: #1a2b6e;
+            color: #fff;
+        }
+
+        th {
+            padding: 11px 8px;
+            text-align: center;
+            font-weight: 700;
+            white-space: nowrap;
+            border-right: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        th:last-child {
+            border-right: none;
+        }
+
+        th.sat,
+        th.sun {
+            color: #ff6b6b !important;
+        }
+
+        /* ── Header Date Colors (Past, Today, Future) ─────── */
+        th.date-past {
+            background-color: #2b3a7a;
+            /* 살짝 탁한/어두운 파란색 */
+            color: #9cb1d4;
+            /* 글씨도 살짝 흐리게 */
+        }
+
+        th.date-today {
+            background-color: #1a2b6e;
+            color: #fff;
+            font-weight: 900;
+        }
+
+        th.date-future {
+            background-color: #1a2b6e;
+            /* 기본색 유지 */
+            color: #fff;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e9ecef;
+            transition: background .1s;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        tbody tr.group-start {
+            border-top: 2px solid #c5cdd8;
+        }
+
+        /* ── W/C merged cell ─────────────────────────────── */
+        .wc-cell {
+            text-align: center;
+            font-weight: 700;
+            color: #1a2b6e;
+            min-width: 110px;
+            border-right: 1px solid #dee2e6;
+            vertical-align: middle;
+            padding: 8px;
+            background: #eef1fa;
+        }
+
+        .pallet-cell {
+            text-align: center;
+            color: #555;
+            font-size: 12px;
+            min-width: 65px;
+            border-right: 2px solid #c0c8d8;
+            vertical-align: middle;
+            padding: 8px;
+        }
+
+        .schedule-cell {
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+            position: relative;
+            min-width: 120px;
+            max-width: 155px;
+            vertical-align: middle;
+            transition: filter .12s;
+            user-select: none;
+        }
+
+        .schedule-cell:hover {
+            filter: brightness(0.93);
+        }
+
+        /* 오늘 날짜 열 하이라이트 */
+        .schedule-cell.col-today {
+            color: #000;
+            box-shadow: inset 2px 0 0 0 #1a2b6e, inset -2px 0 0 0 #1a2b6e;
+        }
+
+        /* 표의 마지막 줄 당일 열 아랫면 닫아주기 */
+        table tbody tr:last-child td.schedule-cell.col-today {
+            box-shadow: inset 2px 0 0 0 #1a2b6e, inset -2px 0 0 0 #1a2b6e, inset 0 -2px 0 0 #1a2b6e;
+        }
+
+        /* 주말(토/일) 본문 셀 글씨 빨간색 */
+        .schedule-cell.col-weekend [contenteditable] {
+            color: #e53935 !important;
+        }
+
+        .cell-inner {
+            position: relative;
+            padding: 5px 6px;
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        [contenteditable] {
+            outline: none;
+            width: 100%;
+            text-align: center;
+            background: transparent;
+            border: none;
+            font-size: 12px;
+            font-family: inherit;
+            line-height: 1.4;
+            cursor: pointer;
+            min-height: 20px;
+            z-index: 1;
+        }
+
+        [contenteditable]:focus {
+            cursor: text;
+        }
+
+        /* Status backgrounds */
+        .s-empty {
+            background: #fff;
+        }
+
+        .s-progress {
+            background: #ffd600;
+        }
+
+        .s-done {
+            background: #4caf50;
+        }
+
+        .s-pending {
+            background: #ff5252;
+        }
+
+        .s-progress [contenteditable],
+        .s-pending [contenteditable] {
+            color: #111;
+            font-weight: 600;
+        }
+
+        .s-done [contenteditable] {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* has-x override (X표시가 있는 경우 기존 회색 배경 유지) */
+        .schedule-cell.has-x {
+            background: #b0bec5 !important;
+        }
+
+        .schedule-cell.has-x [contenteditable] {
+            color: #333 !important;
+        }
+
+        /* X overlay */
+        .x-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: 900;
+            color: rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+
+        /* ── Note & Action ──────────────────────────────── */
+        .note-td {
+            border-left: 2px solid #c0c8d8;
+            min-width: 150px;
+            vertical-align: middle;
+        }
+
+        .note-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 12px;
+            font-family: inherit;
+            padding: 8px;
+            resize: none;
+            min-height: 46px;
+            color: #444;
+            position: relative;
+            z-index: 5;
+            text-align: left;
+            display: flex;
+            align-items: center;
+        }
+
+        .action-td {
+            text-align: center;
+            padding: 6px 8px;
+            border-left: 1px solid #e0e0e0;
+            vertical-align: middle;
+        }
+
+        .btn-del {
+            background: #dc3545;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 11px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            font-weight: 600;
+            transition: background .15s;
+        }
+
+        .btn-del:hover {
+            background: #b71c1c;
+        }
+
+        /* ── Add Row Bar ─────────────────────────────────── */
+        .add-bar {
+            padding: 12px 16px;
+            border-top: 1px solid #e9ecef;
+            background: #fafbff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-add {
+            background: #1a2b6e;
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 8px 18px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 700;
+            transition: background .15s;
+        }
+
+        .btn-add:hover {
+            background: #2d3fa0;
+        }
+
+        .add-hint {
+            font-size: 11px;
+            color: #999;
+        }
+
+        /* selected cell outline */
+        .schedule-cell.cell-selected {
+            outline: 2px solid #1a2b6e;
+            outline-offset: -2px;
+            z-index: 2;
+        }
+
+        /* drag-selected highlight (복구됨) */
+        .schedule-cell.drag-selected {
+            z-index: 3;
+        }
+
+        .schedule-cell.drag-selected::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(26, 43, 110, 0.12);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .schedule-cell.anchor-cell::before {
+            display: none !important;
+        }
+
+        /* ── Status Popup ────────────────────────────────── */
+        .status-popup {
+            position: fixed;
+            z-index: 3000;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 140px;
+        }
+
+        .status-popup .sp-title {
+            font-size: 11px;
+            color: #999;
+            font-weight: 700;
+            padding: 2px 6px 6px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 2px;
+        }
+
+        .sp-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            background: none;
+            font-family: inherit;
+            width: 100%;
+            text-align: left;
+            transition: background .1s;
+        }
+
+        .sp-btn:hover {
+            background: #f5f5f5;
+        }
+
+        .sp-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .sp-clear {
+            color: #999;
+            font-weight: 400;
+            font-size: 12px;
+        }
+
+        /* ── Calendar Overlay ───────────────────────────── */
+        .cal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(0, 0, 0, 0.18);
+        }
+
+        .cal-popup {
+            position: fixed;
+            z-index: 1000;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22);
+            padding: 18px;
+            width: 310px;
+        }
+
+        .cal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .cal-month-label {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1a2b6e;
+        }
+
+        .cal-nav {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            color: #1a2b6e;
+            padding: 2px 8px;
+            border-radius: 5px;
+            transition: background .12s;
+        }
+
+        .cal-nav:hover {
+            background: #e8eaf6;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+        }
+
+        .cal-dname {
+            text-align: center;
+            font-size: 11px;
+            color: #888;
+            padding: 4px 0 6px;
+            font-weight: 600;
+        }
+
+        .cal-dname.sat,
+        .cal-day.sat {
+            color: #ff5252;
+        }
+
+        .cal-dname.sun,
+        .cal-day.sun {
+            color: #dc3545;
+        }
+
+        .cal-day {
+            text-align: center;
+            padding: 7px 2px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background .1s;
+        }
+
+        .cal-day:hover {
+            background: #e8eaf6;
+        }
+
+        .cal-day.other-month {
+            color: #ccc;
+        }
+
+        .cal-day.today {
+            font-weight: 800;
+            color: #1a2b6e;
+            box-shadow: inset 0 0 0 2px #1a2b6e;
+            background: rgba(26, 43, 110, 0.05);
+        }
+
+        .cal-day.today.in-week {
+            color: #fff;
+            box-shadow: inset 0 0 0 2px #fff;
+            background: #1a2b6e;
+        }
+
+        .cal-day.in-week {
+            background: #1a2b6e;
+            color: #fff;
+            border-radius: 0;
+        }
+
+        .cal-day.week-start {
+            border-radius: 5px 0 0 5px !important;
+        }
+
+        .cal-day.week-end {
+            border-radius: 0 5px 5px 0 !important;
+        }
+
+        /* ── Context Menu (right-click) ─────────────────── */
+        .ctx-menu {
+            position: fixed;
+            z-index: 2000;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+            padding: 5px;
+            min-width: 160px;
+        }
+
+        .ctx-item {
+            padding: 9px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background .1s;
+        }
+
+        .ctx-item:hover {
+            background: #f0f0f0;
+        }
+
+        .ctx-item.red {
+            color: #dc3545;
+        }
+
+        /* ── Add Row Modal ───────────────────────────────── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 800;
+            background: rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-box {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 28px 32px;
+            width: 340px;
+        }
+
+        .modal-box h3 {
+            font-size: 16px;
+            color: #1a2b6e;
+            margin-bottom: 18px;
+            font-weight: 800;
+        }
+
+        .modal-field {
+            margin-bottom: 14px;
+        }
+
+        .modal-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .modal-field input {
+            width: 100%;
+            border: 1.5px solid #ddd;
+            border-radius: 7px;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color .15s;
+        }
+
+        .modal-field input:focus {
+            border-color: #1a2b6e;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-confirm {
+            background: #1a2b6e;
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 700;
+        }
+
+        .btn-confirm:hover {
+            background: #2d3fa0;
+        }
+
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            border-radius: 7px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+
+        /* ── Week Navigation Group ───────────────────────── */
+        .week-nav-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-week-nav {
+            background: #1a2b6e;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+        }
+
+        .btn-week-nav:hover {
+            background: #2d3fa0;
+        }
+
+        .btn-excel {
+            background: #1d6f42;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 0 12px;
+            height: 32px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s;
+            margin-left: 10px;
+        }
+
+        .btn-excel:hover {
+            background: #145a32;
+        }
+
+        .btn-upload {
+            background: #2b3a7a;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 0 12px;
+            height: 32px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s;
+            margin-left: 5px;
+        }
+
+        .btn-upload:hover {
+            background: #1a2b6e;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Header ─────────────────────────────────────── -->
+    <div class="header">
+        <h1>■ 5면기 황삭 투입 계획</h1>
+        <div class="header-row">
+            <div class="legend">
+                <span style="font-size:12px;font-weight:700;color:#666;">상태:</span>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:#ff5252;"></div> 미진행
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:#ffd600;"></div> 진행중
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:#4caf50;"></div> 완료
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot"
+                        style="background:#b0bec5;border:1.5px solid #bbb;font-size:11px;font-weight:900;color:#555;display:flex;align-items:center;justify-content:center;">
+                        ✕
+                    </div>
+                    X 표시
+                </div>
+            </div>
+
+            <div class="week-nav-group">
+                <button class="btn-week-nav" id="prevWeekBtn" title="이전 주">◀</button>
+                <button class="week-picker-btn" id="weekPickerBtn">
+                    📅 <span id="weekLabel">주간 선택</span>
+                </button>
+                <button class="btn-week-nav" id="nextWeekBtn" title="다음 주">▶</button>
+                <button class="btn-excel" id="exportExcelBtn">
+                    📊 엑셀 다운로드
+                </button>
+                <button class="btn-upload" id="importExcelBtn">
+                    📥 엑셀 업로드
+                </button>
+                <input type="file" id="importExcelInput" accept=".xlsx, .xls" style="display:none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Main ──────────────────────────────────────── -->
+    <div class="container">
+        <div class="card">
+            <div class="table-wrapper">
+                <table id="mainTable">
+                    <thead>
+                        <tr id="headerRow"></tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div class="add-bar">
+                <button class="btn-add" id="addRowBtn">＋ 행 추가</button>
+                <span class="add-hint">1번 클릭: 상태 변경 팝업 &nbsp;|&nbsp; 2번 클릭: 텍스트 입력 &nbsp;|&nbsp; 우클릭: X 표시 / 내용
+                    지우기</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Status Popup ───────────────────────────────── -->
+    <div class="status-popup" id="statusPopup" style="display:none;">
+        <div class="sp-title">상태 설정</div>
+        <button class="sp-btn" data-status="done">
+            <span class="sp-dot" style="background:#4caf50;"></span> 완료
+        </button>
+        <button class="sp-btn" data-status="progress">
+            <span class="sp-dot" style="background:#ffd600;"></span> 진행 중
+        </button>
+        <button class="sp-btn" data-status="pending">
+            <span class="sp-dot" style="background:#ff5252;"></span> 미진행
+        </button>
+        <button class="sp-btn" data-status="x">
+            <span class="sp-dot"
+                style="background:#b0bec5;border:1.5px solid #bbb;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#555;">✕</span>
+            X 표시
+        </button>
+        <button class="sp-btn sp-clear" data-status="empty">
+            <span class="sp-dot" style="background:#fff;border:1px solid #ddd;"></span> 초기화
+        </button>
+    </div>
+
+    <!-- ── OT Selection Popup ────────────────────────── -->
+    <div class="status-popup" id="otPopup" style="display:none;">
+        <div class="sp-title">잔업 요일 선택</div>
+        <button class="sp-btn" id="otSatBtn">
+            <span class="sp-dot" style="background:#ff5252;"></span> 토요일 잔업
+        </button>
+        <button class="sp-btn" id="otSunBtn">
+            <span class="sp-dot" style="background:#dc3545;"></span> 일요일 잔업
+        </button>
+        <button class="sp-btn sp-clear" id="otResetBtn">
+            <span class="sp-dot"
+                style="background:#fff;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#555;">✕</span>
+            잔업 취소 (초기화)
+        </button>
+    </div>
+
+    <!-- ── Calendar ───────────────────────────────────── -->
+    <div class="cal-overlay" id="calOverlay" style="display:none;"></div>
+    <div class="cal-popup" id="calPopup" style="display:none;">
+        <div class="cal-header">
+            <button class="cal-nav" id="calPrev">&#8249;</button>
+            <span class="cal-month-label" id="calMonthLabel"></span>
+            <button class="cal-nav" id="calNext">&#8250;</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- ── Right-click Context Menu ──────────────────── -->
+    <div class="ctx-menu" id="ctxMenu" style="display:none;">
+        <div class="ctx-item" id="ctxX">✕&nbsp; X 표시 / 해제</div>
+        <div class="ctx-item red" id="ctxClear">🗑&nbsp; 내용 전체 지우기</div>
+    </div>
+
+    <!-- ── Add Row Modal ──────────────────────────────── -->
+    <div class="modal-overlay" id="addModal" style="display:none;">
+        <div class="modal-box">
+            <h3>행 추가</h3>
+            <div class="modal-field">
+                <label>W/C (장비 코드)</label>
+                <input type="text" id="newWc" placeholder="예: HF7P">
+            </div>
+            <div class="modal-field">
+                <label>Pallet</label>
+                <input type="text" id="newPallet" placeholder="예: #1">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="addCancel">취소</button>
+                <button class="btn-confirm" id="addConfirm">추가</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+        const STATUSES = ['empty', 'pending', 'progress', 'done'];
+        const STATUS_CLS = {
+            empty: 's-empty', pending: 's-pending',
+            progress: 's-progress', done: 's-done'
+        };
+
+        const INITIAL_ROWS = [
+            { wc: 'HF7P', pallet: '#1' },
+            { wc: 'HF7P', pallet: '#2' },
+            { wc: 'D2780F(기준면)', pallet: '#1' },
+            { wc: 'HF7M', pallet: '#1' },
+            { wc: 'D3260A', pallet: '#1' },
+            { wc: 'D3260A', pallet: '#2' },
+            { wc: 'D3260B', pallet: '#1' },
+            { wc: 'D3260B', pallet: '#2' },
+            { wc: 'D3260D', pallet: '#1' },
+            { wc: 'D3260D', pallet: '#2' },
+            { wc: 'D2760A', pallet: '#1' },
+            { wc: 'D2760A', pallet: '#2' },
+            { wc: 'D2760B', pallet: '#1' },
+            { wc: 'D2760B', pallet: '#2' },
+            { wc: 'D2760C', pallet: '#1' },
+            { wc: 'D2760C', pallet: '#2' },
+        ];
+
+        let weekStart = getMonday(new Date());
+        let structure = [];
+        let weekData = {};
+        let calViewDate = new Date();
+
+        let popupTarget = null;
+        let ctxTarget = null;
+        let selectedTd = null;
+
+        // Drag select state (복구됨)
+        let isDragSelecting = false;
+        let dragJustEnded = false;
+        let dragCells = [];
+        let dragStartNode = null;
+        let dragEndNode = null;
+
+        function getMonday(d) {
+            const dt = new Date(d);
+            const day = dt.getDay();
+            dt.setDate(dt.getDate() - (day === 0 ? 6 : day - 1));
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+        function addDays(d, n) {
+            const r = new Date(d); r.setDate(r.getDate() + n); return r;
+        }
+        function fmt(d) { return `${d.getMonth() + 1}/${d.getDate()}`; }
+        function weekKey() { return `w_${weekStart.toISOString().slice(0, 10)}`; }
+
+        function initDayCell(isWeekend = false) {
+            return {
+                text: '',
+                status: isWeekend ? 'done' : 'empty',
+                x: isWeekend ? true : false
+            };
+        }
+        function initWeekRow() {
+            const days = {};
+            for (let i = 0; i < 7; i++) {
+                const isWeekend = (i === 5 || i === 6);
+                days[i] = initDayCell(isWeekend);
+            }
+            return { note: '', days };
+        }
+
+        function loadStructure() {
+            const raw = localStorage.getItem('schedule_structure');
+            if (raw) {
+                structure = JSON.parse(raw);
+            } else {
+                structure = INITIAL_ROWS.map((r, i) => ({ id: i + 1, wc: r.wc, pallet: r.pallet }));
+                saveStructure();
+            }
+        }
+        function saveStructure() {
+            localStorage.setItem('schedule_structure', JSON.stringify(structure));
+        }
+
+        function loadWeekData() {
+            const raw = localStorage.getItem(weekKey());
+            weekData = raw ? JSON.parse(raw) : {};
+            structure.forEach(r => {
+                if (!weekData[r.id]) {
+                    weekData[r.id] = initWeekRow();
+                } else {
+                    for (let i = 5; i <= 6; i++) {
+                        const d = weekData[r.id].days[i];
+                        if (d && !d.text && d.status === 'empty' && !d.x) {
+                            d.x = true;
+                            d.status = 'done';
+                        }
+                    }
+                }
+            });
+        }
+        function saveWeekData() {
+            localStorage.setItem(weekKey(), JSON.stringify(weekData));
+        }
+
+        function renderHeader() {
+            const tr = document.getElementById('headerRow');
+            tr.innerHTML = '';
+            const mkTh = (html, sCls, style) => {
+                const th = document.createElement('th');
+                if (sCls) th.className = sCls;
+                th.innerHTML = html;
+                if (style) Object.assign(th.style, style);
+                return th;
+            };
+            tr.appendChild(mkTh('W/C', '', { minWidth: '110px' }));
+            tr.appendChild(mkTh('Pallet', '', { minWidth: '65px' }));
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            for (let i = 0; i < 7; i++) {
+                const d = addDays(weekStart, i);
+                let cls = i === 5 ? 'sat' : i === 6 ? 'sun' : '';
+                if (d < today) cls += ' date-past';
+                else if (d.getTime() === today.getTime()) cls += ' date-today';
+                else cls += ' date-future';
+
+                tr.appendChild(mkTh(
+                    `${DAY_NAMES[i]}<br><span style="font-weight:400;font-size:11px;">${fmt(d)}</span>`,
+                    cls.trim(), { minWidth: '120px' }
+                ));
+            }
+            tr.appendChild(mkTh('비고', '', { minWidth: '150px', borderLeft: '2px solid rgba(255,255,255,.25)' }));
+            tr.appendChild(mkTh('잔업', '', { minWidth: '68px' }));
+        }
+
+        function renderBody() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const groups = [];
+            structure.forEach(row => {
+                const last = groups[groups.length - 1];
+                if (last && last.wc === row.wc) {
+                    last.count++;
+                    last.rows.push(row);
+                } else {
+                    groups.push({ wc: row.wc, count: 1, rows: [row] });
+                }
+            });
+
+            groups.forEach(group => {
+                group.rows.forEach((row, gIdx) => {
+                    const wd = weekData[row.id] || initWeekRow();
+                    const tr = document.createElement('tr');
+
+                    // W/C 병합
+                    if (gIdx === 0) {
+                        tr.classList.add('group-start');
+                        const wcTd = document.createElement('td');
+                        wcTd.className = 'wc-cell';
+                        wcTd.textContent = group.wc;
+                        wcTd.rowSpan = group.count;
+                        tr.appendChild(wcTd);
+                    }
+
+                    const palTd = document.createElement('td');
+                    palTd.className = 'pallet-cell';
+                    palTd.textContent = row.pallet;
+                    tr.appendChild(palTd);
+
+                    for (let di = 0; di < 7; di++) tr.appendChild(buildDayCell(row.id, di, wd.days[di]));
+
+                    // 비고 병합 (W/C가 같으면 하나로)
+                    if (gIdx === 0) {
+                        const noteTd = document.createElement('td');
+                        noteTd.className = 'note-td';
+                        noteTd.rowSpan = group.count;
+                        const noteDiv = document.createElement('div');
+                        noteDiv.className = 'note-input';
+                        noteDiv.contentEditable = 'true';
+                        noteDiv.textContent = wd.note || '';
+                        noteDiv.spellcheck = false;
+                        noteDiv.addEventListener('blur', () => {
+                            // 해당 그룹 전체의 비고를 동기화
+                            group.rows.forEach(r => {
+                                if (weekData[r.id]) weekData[r.id].note = noteDiv.textContent;
+                            });
+                            saveWeekData();
+                        });
+                        noteTd.appendChild(noteDiv);
+                        noteTd.appendChild(noteDiv);
+                        noteTd.appendChild(noteDiv);
+                        // 중복 생성 방지를 위해 위와 같이 작성됨 (실제로는 하나만 완성함)
+                        noteTd.innerHTML = ''; // 초기화 후 다시 제대로 추가
+                        noteTd.appendChild(noteDiv);
+                        tr.appendChild(noteTd);
+                    }
+
+                    const delTd = document.createElement('td');
+                    delTd.className = 'action-td';
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'btn-del';
+                    delBtn.textContent = '여부';
+                    delBtn.addEventListener('click', (e) => showOtPopup(e, row.id));
+                    delTd.appendChild(delBtn);
+                    tr.appendChild(delTd);
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        function buildDayCell(rowId, dayIdx, cellData) {
+            const td = document.createElement('td');
+            td.dataset.rid = rowId;
+            td.dataset.c = dayIdx;
+            let cls = `schedule-cell ${STATUS_CLS[cellData.status] || 's-empty'}`;
+            if (dayIdx === 5 || dayIdx === 6) cls += ' col-weekend';
+            const cellDate = addDays(weekStart, dayIdx);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (cellDate.getTime() === today.getTime()) cls += ' col-today';
+            td.className = cls;
+            if (cellData.x) td.classList.add('has-x');
+
+            const inner = document.createElement('div');
+            inner.className = 'cell-inner';
+            const txt = document.createElement('div');
+            txt.contentEditable = 'true';
+            txt.textContent = cellData.text || '';
+            txt.spellcheck = false;
+            let editing = false;
+            txt.addEventListener('focus', () => editing = true);
+            txt.addEventListener('blur', () => { editing = false; weekData[rowId].days[dayIdx].text = txt.textContent; saveWeekData(); });
+            txt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); txt.blur(); } });
+            inner.appendChild(txt);
+            const xEl = document.createElement('div');
+            xEl.className = 'x-overlay';
+            xEl.textContent = cellData.x ? '✕' : '';
+            inner.appendChild(xEl);
+            td.appendChild(inner);
+
+            td.addEventListener('click', e => {
+                if (editing) return;
+                if (dragJustEnded) {
+                    setTimeout(() => { dragJustEnded = false; }, 50);
+                    return;
+                }
+
+                // 새로운 클릭 시 이전 선택 해제 후 현재 셀 선택
+                clearDragSelection();
+                if (selectedTd !== td) {
+                    if (selectedTd) selectedTd.classList.remove('cell-selected');
+                    selectedTd = td;
+                    td.classList.add('cell-selected');
+                }
+                showStatusPopup(e, rowId, dayIdx, td);
+            });
+
+            // ── Drag select: mousedown starts selection (복구됨)
+            td.addEventListener('mousedown', e => {
+                if (e.button !== 0 || editing) return;
+                isDragSelecting = true;
+                dragJustEnded = false;
+                clearDragSelection();
+
+                dragStartNode = { rowId, dayIdx, td };
+                dragEndNode = { rowId, dayIdx, td };
+                td.classList.add('drag-selected', 'anchor-cell');
+                dragCells = [td];
+            });
+
+            // ── Drag select: extend selection on hover (복구됨)
+            td.addEventListener('mouseenter', () => {
+                if (!isDragSelecting) return;
+                dragEndNode = { rowId, dayIdx, td };
+                updateExcelDragSelection();
+            });
+            td.addEventListener('dblclick', e => {
+                hideStatusPopup();
+                if (selectedTd !== td) { if (selectedTd) selectedTd.classList.remove('cell-selected'); selectedTd = td; td.classList.add('cell-selected'); }
+                txt.focus();
+                const sel = window.getSelection(); const range = document.createRange(); range.selectNodeContents(txt); range.collapse(false); sel.removeAllRanges(); sel.addRange(range);
+            });
+            td.addEventListener('contextmenu', e => {
+                e.preventDefault(); hideStatusPopup(); ctxTarget = { rowId, dayIdx, td, xEl }; showCtxMenu(e.clientX, e.clientY);
+            });
+            return td;
+        }
+
+        function showStatusPopup(e, rowId, dayIdx, td) {
+            const popup = document.getElementById('statusPopup');
+            popupTarget = { rowId, dayIdx, td };
+            popup.style.display = 'flex';
+            const rect = td.getBoundingClientRect();
+            let top = rect.bottom + 4, left = rect.left;
+            if (left + 160 > window.innerWidth) left = window.innerWidth - 165;
+            if (top + 210 > window.innerHeight) top = rect.top - 214;
+            popup.style.top = top + 'px'; popup.style.left = left + 'px';
+        }
+        function hideStatusPopup() { document.getElementById('statusPopup').style.display = 'none'; popupTarget = null; }
+
+        document.querySelectorAll('#statusPopup .sp-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newStatus = btn.dataset.status; if (!newStatus) return;
+
+                // Bulk update (드래그 선택된 경우)
+                if (dragCells.length > 1) {
+                    dragCells.forEach(targetTd => {
+                        const rid = targetTd.dataset.rid;
+                        const cidx = targetTd.dataset.c;
+                        const cell = weekData[rid].days[cidx];
+
+                        if (newStatus === 'x') {
+                            cell.x = true; cell.status = 'done'; targetTd.querySelector('.x-overlay').textContent = '✕';
+                            STATUSES.forEach(s => targetTd.classList.remove(STATUS_CLS[s])); targetTd.classList.add(STATUS_CLS['done']);
+                            targetTd.classList.add('has-x');
+                        } else {
+                            cell.status = newStatus; cell.x = false; targetTd.querySelector('.x-overlay').textContent = '';
+                            STATUSES.forEach(s => targetTd.classList.remove(STATUS_CLS[s])); targetTd.classList.add(STATUS_CLS[newStatus]);
+                            targetTd.classList.remove('has-x');
+                        }
+                    });
+                    saveWeekData(); hideStatusPopup(); clearDragSelection();
+                    return;
+                }
+
+                // Single update
+                if (!popupTarget) return;
+                const { rowId, dayIdx, td } = popupTarget; const cell = weekData[rowId].days[dayIdx];
+                if (newStatus === 'x') {
+                    cell.x = true; cell.status = 'done'; td.querySelector('.x-overlay').textContent = '✕';
+                    STATUSES.forEach(s => td.classList.remove(STATUS_CLS[s])); td.classList.add(STATUS_CLS['done']);
+                    td.classList.add('has-x');
+                } else {
+                    cell.status = newStatus; cell.x = false; td.querySelector('.x-overlay').textContent = '';
+                    STATUSES.forEach(s => td.classList.remove(STATUS_CLS[s])); td.classList.add(STATUS_CLS[newStatus]);
+                    td.classList.remove('has-x');
+                }
+                saveWeekData(); hideStatusPopup();
+            });
+        });
+
+        let otTargetRowId = null;
+        function showOtPopup(e, rowId) {
+            otTargetRowId = rowId; const popup = document.getElementById('otPopup'); popup.style.display = 'flex';
+            popup.style.top = (e.clientY + 5) + 'px'; popup.style.left = (e.clientX - 145) + 'px'; e.stopPropagation();
+        }
+        function hideOtPopup() { document.getElementById('otPopup').style.display = 'none'; otTargetRowId = null; }
+
+        function setOtDay(dayIdx) {
+            if (!otTargetRowId) return;
+            const targetTd = document.querySelector(`td[data-rid="${otTargetRowId}"][data-c="${dayIdx}"]`);
+            if (targetTd) {
+                const cell = weekData[otTargetRowId].days[dayIdx];
+                cell.x = false; cell.status = 'empty';
+                STATUSES.forEach(s => targetTd.classList.remove(STATUS_CLS[s])); targetTd.classList.add(STATUS_CLS['empty']);
+                targetTd.querySelector('.x-overlay').textContent = '';
+                targetTd.classList.remove('has-x');
+                saveWeekData();
+                const txtEl = targetTd.querySelector('[contenteditable]');
+                setTimeout(() => { targetTd.scrollIntoView({ behavior: 'smooth', block: 'center' }); txtEl.focus(); }, 100);
+            }
+            hideOtPopup();
+        }
+        document.getElementById('otSatBtn').addEventListener('click', () => setOtDay(5));
+        document.getElementById('otSunBtn').addEventListener('click', () => setOtDay(6));
+        document.getElementById('otResetBtn').addEventListener('click', () => {
+            if (!otTargetRowId) return;
+            [5, 6].forEach(di => {
+                const td = document.querySelector(`td[data-rid="${otTargetRowId}"][data-c="${di}"]`);
+                if (td) {
+                    const c = weekData[otTargetRowId].days[di]; c.x = true; c.status = 'done'; c.text = '';
+                    STATUSES.forEach(s => td.classList.remove(STATUS_CLS[s])); td.classList.add(STATUS_CLS['done']);
+                    td.querySelector('.x-overlay').textContent = '✕'; td.querySelector('[contenteditable]').textContent = '';
+                    td.classList.add('has-x');
+                }
+            });
+            saveWeekData(); hideOtPopup();
+        });
+
+        document.addEventListener('mouseup', e => {
+            if (isDragSelecting) {
+                isDragSelecting = false;
+                if (dragCells.length > 1) {
+                    dragJustEnded = true;
+                    // 드래그 종료 시 팝업 띄우기
+                    const lastTd = dragEndNode.td;
+                    showStatusPopup({ clientX: e.clientX, clientY: e.clientY }, dragEndNode.rowId, dragEndNode.dayIdx, lastTd);
+                }
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (dragCells.length > 1) {
+                if (e.key === 'Escape') {
+                    clearDragSelection();
+                    hideStatusPopup();
+                }
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (dragJustEnded) return;
+            if (!e.target.closest('#statusPopup') && !e.target.closest('#otPopup') && !e.target.closest('.schedule-cell')) {
+                hideStatusPopup(); hideOtPopup();
+                clearDragSelection();
+            }
+            if (!e.target.closest('#ctxMenu')) hideCtxMenu();
+        }, true);
+
+        // ── Drag Selection Helpers (복구됨) ──
+        function updateExcelDragSelection() {
+            if (!dragStartNode || !dragEndNode) return;
+
+            // 모든 셀에서 클래스 제거
+            document.querySelectorAll('.schedule-cell').forEach(el => el.classList.remove('drag-selected', 'anchor-cell'));
+            dragCells = [];
+
+            const r1 = structure.findIndex(s => s.id == dragStartNode.rowId);
+            const r2 = structure.findIndex(s => s.id == dragEndNode.rowId);
+            const c1 = parseInt(dragStartNode.dayIdx);
+            const c2 = parseInt(dragEndNode.dayIdx);
+
+            const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+            const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+
+            for (let ri = minR; ri <= maxR; ri++) {
+                const rowId = structure[ri].id;
+                for (let ci = minC; ci <= maxC; ci++) {
+                    const td = document.querySelector(`td[data-rid="${rowId}"][data-c="${ci}"]`);
+                    if (td) {
+                        td.classList.add('drag-selected');
+                        if (rowId == dragStartNode.rowId && ci == dragStartNode.dayIdx) td.classList.add('anchor-cell');
+                        dragCells.push(td);
+                    }
+                }
+            }
+        }
+
+        function clearDragSelection() {
+            document.querySelectorAll('.schedule-cell').forEach(el => el.classList.remove('drag-selected', 'anchor-cell'));
+            if (selectedTd) {
+                selectedTd.classList.remove('cell-selected');
+                selectedTd = null;
+            }
+            dragCells = [];
+            dragStartNode = null;
+            dragEndNode = null;
+        }
+
+        function showCtxMenu(x, y) {
+            const m = document.getElementById('ctxMenu'); m.style.display = 'block'; m.style.left = x + 'px'; m.style.top = y + 'px';
+        }
+        function hideCtxMenu() { document.getElementById('ctxMenu').style.display = 'none'; ctxTarget = null; }
+
+        document.getElementById('ctxX').addEventListener('click', () => {
+            if (!ctxTarget) return;
+            const { rowId, dayIdx, td } = ctxTarget; const cur = weekData[rowId].days[dayIdx].x;
+            const newX = !cur;
+            weekData[rowId].days[dayIdx].x = newX;
+            td.querySelector('.x-overlay').textContent = newX ? '✕' : '';
+            td.classList.toggle('has-x', newX);
+
+            if (newX) {
+                weekData[rowId].days[dayIdx].status = 'done';
+                STATUSES.forEach(s => td.classList.remove(STATUS_CLS[s])); td.classList.add(STATUS_CLS['done']);
+            }
+            saveWeekData(); hideCtxMenu();
+        });
+        document.getElementById('ctxClear').addEventListener('click', () => {
+            if (!ctxTarget) return;
+            const { rowId, dayIdx, td } = ctxTarget; weekData[rowId].days[dayIdx] = initDayCell();
+            td.querySelector('[contenteditable]').textContent = '';
+            STATUSES.forEach(s => td.classList.remove(STATUS_CLS[s])); td.classList.add('s-empty');
+            td.querySelector('.x-overlay').textContent = '';
+            td.classList.remove('has-x');
+            saveWeekData(); hideCtxMenu();
+        });
+
+        document.getElementById('weekPickerBtn').addEventListener('click', e => {
+            calViewDate = new Date(weekStart); const popup = document.getElementById('calPopup'), overlay = document.getElementById('calOverlay');
+            const rect = e.currentTarget.getBoundingClientRect(); popup.style.top = (rect.bottom + 8) + 'px'; popup.style.left = Math.max(8, rect.left - 60) + 'px';
+            popup.style.display = 'block'; overlay.style.display = 'block'; renderCalendar();
+        });
+        document.getElementById('calOverlay').addEventListener('click', hideCal);
+        document.getElementById('calPrev').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); });
+        document.getElementById('calNext').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar(); });
+        function hideCal() { document.getElementById('calPopup').style.display = 'none'; document.getElementById('calOverlay').style.display = 'none'; }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calGrid'); grid.innerHTML = '';
+            const y = calViewDate.getFullYear(), m = calViewDate.getMonth(); document.getElementById('calMonthLabel').textContent = `${y}년 ${m + 1}월`;
+            ['월', '화', '수', '목', '금', '토', '일'].forEach((n, i) => {
+                const d = document.createElement('div'); d.className = 'cal-dname' + (i === 5 ? ' sat' : i === 6 ? ' sun' : ''); d.textContent = n; grid.appendChild(d);
+            });
+            const firstDay = new Date(y, m, 1); let firstWd = firstDay.getDay(); firstWd = firstWd === 0 ? 6 : firstWd - 1;
+            const daysInMonth = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate(), today = new Date(), selMon = weekStart.toDateString();
+            const allEls = [], allDates = [];
+            function addDay(date, text, other) {
+                const el = document.createElement('div'); el.className = 'cal-day' + (other ? ' other-month' : '') + (date.getDay() === 6 ? ' sat' : date.getDay() === 0 ? ' sun' : '');
+                el.textContent = text; el._date = date; if (date.toDateString() === today.toDateString()) el.classList.add('today'); if (getMonday(date).toDateString() === selMon) el.classList.add('in-week');
+                el.addEventListener('click', () => { weekStart = getMonday(date); loadWeekData(); hideCal(); renderWeek(); });
+                allEls.push(el); allDates.push(date); grid.appendChild(el);
+            }
+            for (let i = firstWd - 1; i >= 0; i--) addDay(new Date(y, m - 1, prevDays - i), prevDays - i, true);
+            for (let d = 1; d <= daysInMonth; d++) addDay(new Date(y, m, d), d, false);
+            const total = firstWd + daysInMonth, rem = (Math.ceil(total / 7) * 7) - total;
+            for (let d = 1; d <= rem; d++) addDay(new Date(y, m + 1, d), d, true);
+            applyRadius(allEls, allDates, selMon);
+        }
+        function applyRadius(els, dates, targetMon) {
+            els.forEach(el => el.classList.remove('week-start', 'week-end'));
+            const wk = els.filter((el, i) => getMonday(dates[i]).toDateString() === targetMon);
+            if (wk.length) { wk[0].classList.add('week-start'); wk[wk.length - 1].classList.add('week-end'); }
+        }
+
+        function updateWeekLabel() { document.getElementById('weekLabel').textContent = `${fmt(weekStart)} ~ ${fmt(addDays(weekStart, 6))}`; }
+        function renderWeek() { loadWeekData(); updateWeekLabel(); renderHeader(); renderBody(); }
+
+        document.getElementById('prevWeekBtn').addEventListener('click', () => { weekStart = addDays(weekStart, -7); renderWeek(); });
+        document.getElementById('nextWeekBtn').addEventListener('click', () => { weekStart = addDays(weekStart, 7); renderWeek(); });
+
+        document.getElementById('addRowBtn').addEventListener('click', () => { document.getElementById('newWc').value = ''; document.getElementById('newPallet').value = '#1'; document.getElementById('addModal').style.display = 'flex'; setTimeout(() => document.getElementById('newWc').focus(), 50); });
+        document.getElementById('addCancel').addEventListener('click', () => { document.getElementById('addModal').style.display = 'none'; });
+        document.getElementById('addConfirm').addEventListener('click', () => {
+            const wc = document.getElementById('newWc').value.trim(), pal = document.getElementById('newPallet').value.trim() || '#1';
+            if (!wc) { alert('W/C를 입력해 주세요.'); return; }
+            const id = Date.now(); structure.push({ id, wc, pallet: pal }); weekData[id] = initWeekRow(); saveStructure(); saveWeekData(); document.getElementById('addModal').style.display = 'none'; renderBody();
+        });
+        ['newWc', 'newPallet'].forEach(id => { document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('addConfirm').click(); }); });
+
+        // ── Excel Export (With ExcelJS) ────────────────
+        document.getElementById('exportExcelBtn').addEventListener('click', async () => {
+            if (typeof ExcelJS === 'undefined') { alert('엑셀 라이브러리가 로드되지 않았습니다.'); return; }
+
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('투입계획');
+
+            const headerRowContent = ['W/C', 'Pallet'];
+            for (let i = 0; i < 7; i++) {
+                const date = addDays(weekStart, i);
+                headerRowContent.push(`${DAY_NAMES[i]} (${date.getMonth() + 1}/${date.getDate()})`);
+            }
+            headerRowContent.push('비고');
+
+            worksheet.columns = [
+                { width: 14 }, { width: 10 },
+                { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 },
+                { width: 35 }
+            ];
+
+            const headerRow = worksheet.getRow(1);
+            headerRow.values = headerRowContent;
+            headerRow.height = 30;
+
+            headerRow.eachCell((cell, colNumber) => {
+                const isWeekend = (colNumber === 8 || colNumber === 9);
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A2B6E' } };
+                cell.font = { color: { argb: isWeekend ? 'FFFF5252' : 'FFFFFFFF' }, bold: true, size: 11 };
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FFFFFFFF' } },
+                    left: { style: 'thin', color: { argb: 'FFFFFFFF' } },
+                    bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } },
+                    right: { style: 'thin', color: { argb: 'FFFFFFFF' } }
+                };
+            });
+
+            const statusColors = {
+                'pending': 'FFFF5252', 'progress': 'FFFFD600', 'done': 'FF4CAF50', 'empty': 'FFFFFFFF'
+            };
+
+            let lastWc = null;
+            let startGrpRow = 2; // Header is row 1
+
+            structure.forEach((row, idx) => {
+                const wd = weekData[row.id]; if (!wd) return;
+                const rowData = [row.wc, row.pallet];
+                for (let i = 0; i < 7; i++) {
+                    const cd = wd.days[i]; let v = cd.text || ''; if (cd.x) v = (v ? v + ' ' : '') + '✕';
+                    rowData.push(v);
+                }
+                rowData.push(wd.note || '');
+                const excelRow = worksheet.addRow(rowData);
+                const curRowNo = excelRow.number;
+
+                excelRow.height = 25;
+                excelRow.eachCell((cell, colNumber) => {
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+                        left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+                        bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+                        right: { style: 'thin', color: { argb: 'FFD1D5DB' } }
+                    };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.font = { size: 10, color: { argb: 'FF222222' } };
+
+                    if (colNumber >= 3 && colNumber <= 9) {
+                        const dayIdx = colNumber - 3;
+                        const cd = wd.days[dayIdx];
+                        let bgColor = statusColors[cd.status] || 'FFFFFFFF';
+                        if (cd.x) bgColor = 'FFB0BEC5'; // X표시는 회색 유지
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } };
+                        if (cd.status === 'pending' || (cd.status === 'done' && !cd.x)) cell.font.color = { argb: 'FFFFFFFF' };
+                        if (cd.x) cell.font.color = { argb: 'FF222222' };
+                        if (cd.status === 'done' && (dayIdx === 5 || dayIdx === 6) && !cd.text && !cd.x) cell.font.color = { argb: 'FFFF5252' };
+                    }
+                    if (colNumber === 10) cell.alignment.horizontal = 'left';
+                });
+
+                // Merging logic for Excel
+                if (lastWc !== null && row.wc !== lastWc) {
+                    if (startGrpRow < curRowNo - 1) {
+                        worksheet.mergeCells(startGrpRow, 1, curRowNo - 1, 1);
+                        worksheet.mergeCells(startGrpRow, 10, curRowNo - 1, 10);
+                    }
+                    startGrpRow = curRowNo;
+                }
+                lastWc = row.wc;
+
+                if (idx === structure.length - 1) {
+                    if (startGrpRow < curRowNo) {
+                        worksheet.mergeCells(startGrpRow, 1, curRowNo, 1);
+                        worksheet.mergeCells(startGrpRow, 10, curRowNo, 10);
+                    }
+                }
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const now = new Date();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const dayLabel = ['일', '월', '화', '수', '목', '금', '토'][now.getDay()];
+            const fileName = `5면기 황삭 투입 계획(${mm}.${dd}_${dayLabel}).xlsx`;
+            saveAs(new Blob([buffer]), fileName);
+        });
+
+        // ── Excel Import (Read Excel) ────────────────
+        document.getElementById('importExcelBtn').addEventListener('click', () => {
+            document.getElementById('importExcelInput').click();
+        });
+
+        document.getElementById('importExcelInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (typeof ExcelJS === 'undefined') {
+                alert('엑셀 라이브러리가 로드되지 않았습니다.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const workbook = new ExcelJS.Workbook();
+                    await workbook.xlsx.load(ev.target.result);
+                    const worksheet = workbook.worksheets[0];
+
+                    const reverseStatusColors = {
+                        'FFFF5252': 'pending',
+                        'FFFFD600': 'progress',
+                        'FF4CAF50': 'done',
+                        'FFB0BEC5': 'done',
+                        'FFFFFFFF': 'empty'
+                    };
+
+                    // Header validation (check if dates match)
+                    const headerRow = worksheet.getRow(1);
+                    const mondayDate = addDays(weekStart, 0);
+                    const expectedHeader = `${DAY_NAMES[0]} (${mondayDate.getMonth() + 1}/${mondayDate.getDate()})`;
+                    const actualHeader = headerRow.getCell(3).text.trim();
+
+                    if (actualHeader !== expectedHeader) {
+                        alert(`주차가 일치하지 않습니다!\n\n엑셀 파일의 주차: ${actualHeader}\n현재 화면의 주차: ${expectedHeader}\n\n해당 주차 화면으로 이동한 뒤 다시 업로드해 주세요.`);
+                        e.target.value = '';
+                        return;
+                    }
+
+                    let updatedCount = 0;
+                    worksheet.eachRow((row, rowNumber) => {
+                        if (rowNumber <= 1) return; // Skip header
+
+                        const wc = row.getCell(1).text.trim();
+                        const pallet = row.getCell(2).text.trim();
+
+                        // Find matching row in structure
+                        const targetItem = structure.find(s => s.wc === wc && s.pallet === pallet);
+                        if (targetItem) {
+                            const wd = weekData[targetItem.id] || initWeekRow();
+
+                            // Day cells (Columns 3 to 9)
+                            for (let i = 0; i < 7; i++) {
+                                const excelCell = row.getCell(3 + i);
+                                let val = excelCell.text || '';
+                                let xMark = false;
+
+                                if (val.includes('✕')) {
+                                    xMark = true;
+                                    val = val.replace('✕', '').trim();
+                                }
+
+                                // Status from background color
+                                let status = 'empty';
+                                if (excelCell.fill && excelCell.fill.fgColor && excelCell.fill.fgColor.argb) {
+                                    const argb = excelCell.fill.fgColor.argb;
+                                    status = reverseStatusColors[argb] || 'empty';
+                                    if (argb === 'FFB0BEC5') xMark = true;
+                                } else if (xMark) {
+                                    status = 'done';
+                                }
+
+                                wd.days[i] = { text: val, status: status, x: xMark };
+                            }
+
+                            // Note (Column 10)
+                            wd.note = row.getCell(10).text || '';
+                            weekData[targetItem.id] = wd;
+                            updatedCount++;
+                        }
+                    });
+
+                    if (updatedCount > 0) {
+                        saveWeekData();
+                        renderBody();
+                        alert(`${updatedCount}개의 장비 정보를 엑셀에서 불러왔습니다.`);
+                    } else {
+                        alert('일치하는 장비(W/C, Pallet) 정보를 찾지 못했습니다. 헤더와 데이터 형식을 확인해 주세요.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('파일을 읽는 중 오류가 발생했습니다.');
+                }
+                e.target.value = ''; // Reset input
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function init() { loadStructure(); loadWeekData(); updateWeekLabel(); renderHeader(); renderBody(); }
+        init();
+    </script>
+</body>
+
+</html>
