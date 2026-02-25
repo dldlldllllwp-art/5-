@@ -8,6 +8,13 @@
     <!-- ExcelJS and FileSaver for Stable Styled Excel Export -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Supabase 연동 정보
+        const SUPABASE_URL = 'https://mqfhtunapaakelgivlze.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXQREcqOf2fUy4n2DzcatQ_WOfeBX4l';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
     <style>
         *,
         *::before,
@@ -989,22 +996,39 @@
             return { note: '', days };
         }
 
-        function loadStructure() {
-            const raw = localStorage.getItem('schedule_structure');
-            if (raw) {
-                structure = JSON.parse(raw);
-            } else {
-                structure = INITIAL_ROWS.map((r, i) => ({ id: i + 1, wc: r.wc, pallet: r.pallet }));
-                saveStructure();
+        async function loadStructure() {
+            try {
+                const { data, error } = await supabaseClient.from('schedule_store').select('value').eq('key', 'schedule_structure').single();
+                if (data) {
+                    structure = data.value;
+                } else {
+                    structure = INITIAL_ROWS.map((r, i) => ({ id: i + 1, wc: r.wc, pallet: r.pallet }));
+                    await saveStructure();
+                }
+            } catch (err) {
+                console.error('Structure load error:', err);
+                const raw = localStorage.getItem('schedule_structure');
+                if (raw) structure = JSON.parse(raw);
+                else structure = INITIAL_ROWS.map((r, i) => ({ id: i + 1, wc: r.wc, pallet: r.pallet }));
             }
         }
-        function saveStructure() {
+        async function saveStructure() {
             localStorage.setItem('schedule_structure', JSON.stringify(structure));
+            try {
+                await supabaseClient.from('schedule_store').upsert({ key: 'schedule_structure', value: structure });
+            } catch (err) { console.error('Structure save error:', err); }
         }
 
-        function loadWeekData() {
-            const raw = localStorage.getItem(weekKey());
-            weekData = raw ? JSON.parse(raw) : {};
+        async function loadWeekData() {
+            try {
+                const { data, error } = await supabaseClient.from('schedule_store').select('value').eq('key', weekKey()).single();
+                weekData = data ? data.value : {};
+            } catch (err) {
+                console.error('Week data load error:', err);
+                const raw = localStorage.getItem(weekKey());
+                weekData = raw ? JSON.parse(raw) : {};
+            }
+
             structure.forEach(r => {
                 if (!weekData[r.id]) {
                     weekData[r.id] = initWeekRow();
@@ -1019,8 +1043,11 @@
                 }
             });
         }
-        function saveWeekData() {
+        async function saveWeekData() {
             localStorage.setItem(weekKey(), JSON.stringify(weekData));
+            try {
+                await supabaseClient.from('schedule_store').upsert({ key: weekKey(), value: weekData });
+            } catch (err) { console.error('Week data save error:', err); }
         }
 
         function renderHeader() {
@@ -1421,7 +1448,7 @@
             function addDay(date, text, other) {
                 const el = document.createElement('div'); el.className = 'cal-day' + (other ? ' other-month' : '') + (date.getDay() === 6 ? ' sat' : date.getDay() === 0 ? ' sun' : '');
                 el.textContent = text; el._date = date; if (date.toDateString() === today.toDateString()) el.classList.add('today'); if (getMonday(date).toDateString() === selMon) el.classList.add('in-week');
-                el.addEventListener('click', () => { weekStart = getMonday(date); loadWeekData(); hideCal(); renderWeek(); });
+                el.addEventListener('click', async () => { weekStart = getMonday(date); await loadWeekData(); hideCal(); await renderWeek(); });
                 allEls.push(el); allDates.push(date); grid.appendChild(el);
             }
             for (let i = firstWd - 1; i >= 0; i--) addDay(new Date(y, m - 1, prevDays - i), prevDays - i, true);
@@ -1437,17 +1464,23 @@
         }
 
         function updateWeekLabel() { document.getElementById('weekLabel').textContent = `${fmt(weekStart)} ~ ${fmt(addDays(weekStart, 6))}`; }
-        function renderWeek() { loadWeekData(); updateWeekLabel(); renderHeader(); renderBody(); }
+        async function renderWeek() { await loadWeekData(); updateWeekLabel(); renderHeader(); renderBody(); }
 
-        document.getElementById('prevWeekBtn').addEventListener('click', () => { weekStart = addDays(weekStart, -7); renderWeek(); });
-        document.getElementById('nextWeekBtn').addEventListener('click', () => { weekStart = addDays(weekStart, 7); renderWeek(); });
+        document.getElementById('prevWeekBtn').addEventListener('click', async () => { weekStart = addDays(weekStart, -7); await renderWeek(); });
+        document.getElementById('nextWeekBtn').addEventListener('click', async () => { weekStart = addDays(weekStart, 7); await renderWeek(); });
 
         document.getElementById('addRowBtn').addEventListener('click', () => { document.getElementById('newWc').value = ''; document.getElementById('newPallet').value = '#1'; document.getElementById('addModal').style.display = 'flex'; setTimeout(() => document.getElementById('newWc').focus(), 50); });
         document.getElementById('addCancel').addEventListener('click', () => { document.getElementById('addModal').style.display = 'none'; });
-        document.getElementById('addConfirm').addEventListener('click', () => {
+        document.getElementById('addConfirm').addEventListener('click', async () => {
             const wc = document.getElementById('newWc').value.trim(), pal = document.getElementById('newPallet').value.trim() || '#1';
             if (!wc) { alert('W/C를 입력해 주세요.'); return; }
-            const id = Date.now(); structure.push({ id, wc, pallet: pal }); weekData[id] = initWeekRow(); saveStructure(); saveWeekData(); document.getElementById('addModal').style.display = 'none'; renderBody();
+            const id = Date.now();
+            structure.push({ id, wc, pallet: pal });
+            weekData[id] = initWeekRow();
+            await saveStructure();
+            await saveWeekData();
+            document.getElementById('addModal').style.display = 'none';
+            renderBody();
         });
         ['newWc', 'newPallet'].forEach(id => { document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('addConfirm').click(); }); });
 
@@ -1657,7 +1690,13 @@
             reader.readAsArrayBuffer(file);
         });
 
-        function init() { loadStructure(); loadWeekData(); updateWeekLabel(); renderHeader(); renderBody(); }
+        async function init() {
+            await loadStructure();
+            await loadWeekData();
+            updateWeekLabel();
+            renderHeader();
+            renderBody();
+        }
         init();
     </script>
 </body>
